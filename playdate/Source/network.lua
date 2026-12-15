@@ -63,7 +63,7 @@ local function handle(line)
     if not ok or not msg then return net.close(L("Dados inválidos","Invalid data")) end
     if msg.type=="hello" then
         local meta=pd.metadata or {}
-        net.send({type="auth",interactive=true,
+        net.send({type="auth",interactive=true,pinned_tabs=true,
             app_version=meta.version,app_build=tonumber(meta.buildNumber)})
     elseif msg.type=="online" then
         net.online=true

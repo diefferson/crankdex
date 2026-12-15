@@ -23,20 +23,21 @@ aside{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;border-top:2px sol
 aside strong{font:700 .84rem ui-monospace,monospace;background:#ffca30;padding:.2em .45em}
 @media(max-width:800px){main,aside{grid-template-columns:1fr;gap:1.5rem;padding:2rem 0}article{max-width:520px}footer{line-height:1.5}}
 </style>
-<header><b>CRANKDEX &nbsp; / &nbsp; 1.0.0-rc.1</b><a href="https://github.com/diefferson/crankdex" style="color:inherit">View on GitHub ↗</a></header>
+<header><b>CRANKDEX &nbsp; / &nbsp; 1.0.0-rc.2</b><a href="https://github.com/diefferson/crankdex" style="color:inherit">View on GitHub ↗</a></header>
 <main>
 <section>
 <small>PLAYDATE × CODEX</small>
 <h1>Crankdex</h1>
 <h2>Keep a Codex chat on your desk.</h2>
-<p>Turn the crank to catch up. Pick an answer or hold A to dictate a reply. Your computer transcribes it locally and you review it on Playdate.</p>
+<p>Pin a chat in Codex. Press A on Playdate, then left or right to switch between Recent and Pinned. Turn the crank to scroll or hold A in a chat to dictate a reply. Your computer transcribes it locally and you review it on Playdate.</p>
 <small>Windows · Linux · macOS</small>
 </section>
 <article>
-<img id="screen" width="1336" height="1164" src="mockups/home.png" alt="Crankdex home on Playdate">
+<img id="screen" width="1336" height="1164" src="mockups/pinned.png" alt="Pinned tab with the weekly forecast chat selected on Playdate">
 <nav aria-label="Preview screens">
-<button data-screen="home" aria-pressed="true">Home</button>
-<button data-screen="sessions" aria-pressed="false">Chats</button>
+<button data-screen="home" aria-pressed="false">Home</button>
+<button data-screen="sessions" aria-pressed="false">Recent</button>
+<button data-screen="pinned" aria-pressed="true">Pinned</button>
 <button data-screen="chat" aria-pressed="false">History</button>
 <button data-screen="question" aria-pressed="false">Question</button>
 <button data-screen="menu" aria-pressed="false">Reply</button>
@@ -50,11 +51,11 @@ aside strong{font:700 .84rem ui-monospace,monospace;background:#ffca30;padding:.
 </article>
 </main>
 <aside>
-<section><strong>01</strong><h2>Install</h2><p>Sideload Crankdex.zip on Playdate. Install the local plugin on your computer and ask Codex to connect your Playdate.</p></section>
+<section><strong>01</strong><h2>Install</h2><p><a href="https://github.com/diefferson/crankdex/releases/tag/v1.0.0-rc.2" style="color:inherit">Download both RC2 packages</a> and sideload Crankdex.zip on Playdate. Install the local plugin on your computer and ask Codex to connect your Playdate.</p></section>
 <section><strong>02</strong><h2>Pair once</h2><p>Choose which projects to share. Connect over USB, enter Data Disk mode and select the PLAYDATE volume to transfer a unique key.</p></section>
 <section><strong>03</strong><h2>Use Wi-Fi</h2><p>Keep Crankdex open and your computer awake on the same private network. Review each reply before you send it.</p></section>
 </aside>
-<footer><span>Node.js 22.12+ · Playdate OS 3.1.2</span><span>Simulator captures · Synthetic conversations · MIT</span></footer>
+<footer><span>Node.js 22.13+ with SQLite · Playdate OS 3.1.2</span><span>Simulator captures · Synthetic conversations · MIT</span></footer>
 <script>
 const tabs=[...document.querySelectorAll('[data-screen]')], screenImage=document.querySelector('#screen')
 for(const tab of tabs) tab.onclick=()=>{

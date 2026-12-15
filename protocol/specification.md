@@ -26,7 +26,7 @@ The computer sends `ping` every 15 seconds. The client replies with `pong`. The 
 
 ## Sessions and alerts
 
-After `online`, each `session.snapshot` replaces the chat index. The service selects up to 12 chats, prioritizing pending choices, running tasks and recent activity. Selected folders match exact project roots by default. The optional **All projects** setting includes current and future local projects in the configured Codex home. Subagent sessions are excluded.
+After `online`, each `session.snapshot` replaces the chat index. The service selects up to 12 chats for `sessions`, prioritizing pending choices, running tasks and recent activity. With `pinned_tabs: true` in `auth`, RC2 also sends a disjoint `pinned` array in desktop order, with the same item schema and up to 32 chats. The combined snapshot is capped at 15,000 UTF-8 bytes. An empty array indicates no available pins. Omission preserves the earlier single list. Desktop choices require a verifiable session file. Selected folders match exact project roots by default. The optional **All projects** setting includes current and future local projects in the configured Codex home. Subagent sessions are excluded.
 
 A change updates the message version or session state. The client requests history when the version changes. A `history.request` includes `id` and an optional `before` cursor. The `history` reply contains messages in chronological order and the next cursor. Zero means there are no older messages.
 

@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
-const shots = ['home', 'sessions', 'chat', 'question', 'menu', 'voice', 'upload', 'review', 'approval', 'done', 'error']
+const shots = ['home', 'sessions', 'pinned', 'chat', 'question', 'menu', 'voice', 'upload', 'review', 'approval', 'done', 'error']
 const gradient = (name, colors, angle = '') =>
   `<linearGradient id="${name}" ${angle}>${colors.map((color,i) =>
     `<stop offset="${i/(colors.length-1)}" stop-color="${color}"/>`).join('')}</linearGradient>`

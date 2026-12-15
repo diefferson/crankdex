@@ -7,13 +7,24 @@ Follow Codex on your [Playdate](https://play.date/). Turn the crank to scroll th
   <a href="docs/mockups/menu.png"><img src="docs/mockups/menu.png" width="48%" alt="Reply menu with two choices, voice recording, quick replies and text input"></a>
 </p>
 
-[Installation](#installation) · [Screen gallery](docs/GALLERY.md) · [Privacy](PRIVACY.md) · [Protocol](protocol/specification.md) · [Build guide](docs/RELEASE.md)
+[Download RC2](https://github.com/diefferson/crankdex/releases/tag/v1.0.0-rc.2) · [Installation](#installation) · [Screen gallery](docs/GALLERY.md) · [Privacy](PRIVACY.md) · [Protocol](protocol/specification.md) · [Build guide](docs/RELEASE.md)
 
 Crankdex pairs a Playdate app with a local Codex plugin for Windows, Linux and macOS. Pair once over USB. After that, the two devices communicate over your private Wi-Fi network. The plugin uses your existing local Codex profile. Crankdex needs no separate account, relay or API key.
 
+## Recent and pinned chats
+
+Press **A** on the home screen, then press **left** or **right** on the D-pad to switch tabs. Turn the crank to highlight a chat and press **A** to open it.
+
+| Recent | Pinned |
+| --- | --- |
+| [![Recent tab with a running search task and a completed export fix](docs/mockups/sessions.png)](docs/mockups/sessions.png) | [![Pinned tab with the weekly forecast chat selected](docs/mockups/pinned.png)](docs/mockups/pinned.png) |
+| Up to 12 unpinned chats. Pending questions and running tasks come first. | Up to 32 shared local chats in the same order as your Codex sidebar. |
+
+Pin or unpin a chat in Codex and the list updates over Wi-Fi. Each chat appears in one tab. Both tabs respect your project selection. Inside a chat, **left** and **right** move between chats in the current tab. Press **B** to return to the list.
+
 ## What you can do
 
-- **Follow work across projects.** See up to 12 chats with pending questions and running tasks first. Choose specific project folders or enable **All projects**.
+- **Follow work across projects.** Choose specific project folders or turn on **All projects** to include future local projects automatically.
 - **Answer questions.** Choose an option, type a response or use a quick reply. Codex can ask questions through the plugin's Model Context Protocol (MCP) server.
 - **Dictate a reply.** Record up to 60 seconds. Optional local Whisper transcription runs on your computer. Edit the result on Playdate before sending.
 - **Keep the screen on your desk.** Use desk mode and set alerts to repeat, sound once or stay muted. Audio and on-screen alerts require the app to be open and the device unlocked. Playdate OS controls the LED.
@@ -30,9 +41,14 @@ The screens above come from the Playdate Simulator with fictional projects and s
 
 ### 1. Get both packages
 
-Use Playdate OS 3.1.2, a USB data cable, Node.js 22.12 or later and a Codex build with plugin support. Check `node --version` and `codex plugin --help` in a terminal. On Windows, run PowerShell, Node and Codex on the same host as the USB drive and workspace.
+Use Playdate OS 3.1.2, a USB data cable, Node.js 22.13 or later with built-in SQLite for pinned chats and a Codex build with plugin support. Check `node --version` and `codex plugin --help` in a terminal. On Windows, run PowerShell, Node and Codex on the same host as the USB drive and workspace.
 
-Start with **Crankdex.zip** and **Crankdex-Plugin.zip**. To build them from this repository, follow the [build guide](docs/RELEASE.md). The build writes both archives to `dist/portable/`. The source tree alone lacks the generated plugin executable.
+Download both packages from [Crankdex RC2](https://github.com/diefferson/crankdex/releases/tag/v1.0.0-rc.2).
+
+- [Crankdex.zip](https://github.com/diefferson/crankdex/releases/download/v1.0.0-rc.2/Crankdex.zip) contains the Playdate app (build 10).
+- [Crankdex-Plugin.zip](https://github.com/diefferson/crankdex/releases/download/v1.0.0-rc.2/Crankdex-Plugin.zip) contains the Codex plugin, local service and setup wizard.
+
+GitHub's source archives omit the generated plugin executable. To build both packages yourself, follow the [build guide](docs/RELEASE.md). Already paired? See [Upgrading to RC2](#upgrading-to-rc2).
 
 Install **Crankdex.zip** through [Playdate Sideload](https://help.play.date/games/sideloading/) or copy the extracted `Crankdex.pdx` folder into `Games` in Data Disk mode. Launch the app once.
 
@@ -68,7 +84,7 @@ Select the Codex home containing `sessions`. By default, enter one absolute proj
 | **A** | Open a chat, choose a reply or confirm the reviewed answer |
 | **B** | Go back, cancel a recording or leave a question for the computer |
 | Crank | Scroll through the chat or a list |
-| Left / right | Switch chats or select an action during review |
+| Left / right | Switch Recent and Pinned in the list, switch chats in a conversation, or select an action during review |
 | Hold **A** in a chat | Dictate a message and release to finish |
 | System menu | Change desk mode and alert preferences |
 
@@ -95,7 +111,9 @@ Run `playdate_diagnostics` to compare the active MCP plugin (`plugin_version`), 
 | Symptom | What to check |
 | --- | --- |
 | Playdate is offline | Run `playdate_diagnostics`. Check the selected private network, firewall and TCP port 7341. Never forward the port. Press **B** on the home screen to update the computer's IP address. |
-| Chats are missing | Check the Codex home, folder paths or **All projects**. Diagnostics include `history_available`, `snapshot_sessions` and `snapshot_projects`. |
+| Chats are missing | Check the Codex home, folder paths or **All projects**. Check `history_available` and `snapshot_projects`. The last lists sent to Playdate are counted separately in `snapshot_sessions` (Recent) and `snapshot_pinned` (Pinned). |
+| Pinned is empty | Pin a local chat in the shared Codex profile. Check the project folder and Node.js version. Current desktop profiles need built-in SQLite. |
+| Only one list appears | Check that the Playdate app and local service both run RC2. Follow the upgrade steps below. |
 | Replies are unavailable | Check `desktop_replies`. Set `CRANKDEX_CODEX` to the absolute path of a compatible Codex CLI before launching Codex if it is outside PATH. |
 | The language changed but menu labels did not | Reopen Crankdex on Playdate. |
 
@@ -103,7 +121,16 @@ Run `playdate_diagnostics` to compare the active MCP plugin (`plugin_version`), 
 
 **Service.** Pairing starts a separate Node process that can outlive a chat. Automatic startup happens when Codex loads the plugin. **Stop** pauses the service until you choose **Apply and start**. If you disable automatic startup, resume manually after reboot.
 
-**Upgrading.** Stop the service, remove the plugin, replace the extracted folder at the same location, add the plugin again and restart Codex. Choose **Apply and start**. RC1 keeps the existing CD2 pairing and works with older CD2 devices. Update the Playdate app as well for version reporting.
+### Upgrading to RC2
+
+Existing CD2 pairings from beta.2 onward remain valid. Keep your Playdate saved data.
+
+1. Choose **Stop** in Crankdex setup. Replace the extracted plugin folder with the new one at the same path.
+2. Run `codex plugin add crankdex@crankdex-local` again. Fully quit and reopen the application hosting Codex so it loads the new MCP process.
+3. Open Crankdex setup and choose **Apply and start**. Your project settings still apply.
+4. Update the [Playdate app](#1-get-both-packages) and reopen it on Wi-Fi. Run `playdate_diagnostics` in Codex. Look for `1.0.0-rc.2` in `plugin_version`, `version` and `app_version`, and `10` in `app_build`.
+
+### Older installations and removal
 
 **Migrating from older builds.** For 0.2.x, stop the old terminal process or remove its agent and hook using the old installer. Run `codex mcp remove crankdex` only if you registered that standalone MCP. For beta.1, use **Remove service and data** in the old setup. Preserve drafts, install both new packages and pair again. Keep old private archives out of distribution.
 

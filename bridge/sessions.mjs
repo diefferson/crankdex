@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFile, spawnSync } from 'node:child_process'
 import { allowed, clip, digest, executable, hex, state, validText, windows } from './state.mjs'
+import { pinLimit, projectedChat, readPins, watchPins } from './pinned.mjs'
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const recent = (a, b) => b.modified - a.modified
@@ -152,13 +153,15 @@ function queueCommand(cfg) {
 }
 export class Sessions {
   items = new Map()
+  pins = new Map()
+  rollouts = new Map()
   visible = new Map()
   dismissed = new Set()
   constructor(cfg, enqueue = queueCommand(cfg)) {
     this.cfg = cfg
     this.enqueue = enqueue
   }
-  update(file) {
+  update(file, loadingPin = false) {
     const prior = this.items.get(file)
     let fd
     try {
@@ -198,7 +201,7 @@ export class Sessions {
       if (!s.id || s.offset === prior?.offset) return false
       s.modified = st.mtimeMs
       this.items.set(file, s)
-      if (this.items.size > 32) this.items.delete([...this.items.values()].sort(recent).at(-1).file)
+      if (!loadingPin) this.trim()
       return (
         !prior ||
         prior.version !== s.version ||
@@ -211,6 +214,68 @@ export class Sessions {
       if (fd !== undefined) fs.closeSync(fd)
     }
   }
+  trim() {
+    if (this.items.size <= 32) return
+    const regular = [...this.items.values()].filter((s) => !this.pins.has(s.id))
+    for (const s of regular.sort(recent).slice(32)) this.items.delete(s.file)
+  }
+  indexFile(file) {
+    const id = path.basename(file).match(/-([0-9a-f-]{36})\.jsonl$/)?.[1]
+    if (!id) return
+    if (fs.existsSync(file)) this.rollouts.set(id, file)
+    else if (this.rollouts.get(id) === file) this.rollouts.delete(id)
+  }
+  refreshPins() {
+    let rows
+    try {
+      rows = readPins(this.cfg)
+    } catch {
+      // A busy or incompatible optional database must not stop live chats.
+      return false
+    }
+    const next = new Map()
+    for (const row of rows) {
+      if (next.size === pinLimit) break
+      const file = this.rollouts.get(row.id)
+      const key = file || 'pin:' + row.id
+      const previous = this.pins.get(row.id)
+      if (file) {
+        if (!this.items.has(file)) this.update(file, true)
+      } else if (!this.items.has(key) || previous?.updated !== row.updated_at) {
+        try {
+          const projection = projectedChat(this.cfg, row)
+          if (!projection) continue
+          const { items, ...meta } = projection
+          const session = { ...meta, messages: [], version: 0, file: key, projected: true }
+          for (const item of items) {
+            if (!['userMessage', 'agentMessage'].includes(item.type)) continue
+            const user = item.type === 'userMessage'
+            const content = user
+              ? (item.content || []).filter((c) => c.type === 'text').map((c) => ({ type: 'input_text', text: c.text }))
+              : [{ type: 'output_text', text: item.text }]
+            consume(this.cfg, session, { type: 'response_item', payload: {
+              type: 'message', role: user ? 'user' : 'assistant', phase: item.phase, content,
+            } })
+          }
+          // Queueing a desktop choice requires a verifiable rollout revision.
+          session.card = null
+          session.version += session.modified
+          this.items.set(key, session)
+        } catch {
+          continue
+        }
+      }
+      const s = this.items.get(key)
+      if (!s || s.id !== row.id || (row.cwd && row.cwd !== s.root)) continue
+      next.set(row.id, { key, updated: row.updated_at, title: clip(row.name || row.title || '', 88) })
+    }
+    const changed = JSON.stringify([...this.pins]) !== JSON.stringify([...next])
+    this.pins = next
+    for (const [key, s] of this.items)
+      if (s.projected && next.get(s.id)?.key !== key) this.items.delete(key)
+    this.trim()
+    return changed
+  }
   watch(onChange, onError) {
     const root = path.join(this.cfg.codexHome, 'sessions')
     const match = (file) => /^rollout-.*\.jsonl$/.test(path.basename(file))
@@ -219,6 +284,7 @@ export class Sessions {
       if (!entry.isFile() || !match(entry.name)) continue
       const file = path.join(entry.parentPath, entry.name)
       try {
+        this.indexFile(file)
         files.push({ file, modified: fs.statSync(file).mtimeMs })
       } catch {}
     }
@@ -231,17 +297,34 @@ export class Sessions {
       this.timer ??= setTimeout(() => {
         this.timer = null
         let changed = false
-        for (const p of dirty) changed = this.update(p) || changed
+        let reindex = false
+        for (const p of dirty) {
+          if (fs.existsSync(p) !== this.items.has(p)) reindex = true
+          this.indexFile(p)
+          changed = this.update(p) || changed
+        }
         dirty.clear()
+        if (reindex) changed = this.refreshPins() || changed
         if (changed) onChange()
       }, 180)
     })
     watcher.on('error', onError)
+    let stopPins
+    try {
+      stopPins = watchPins(this.cfg.codexHome, () => {
+        if (this.refreshPins()) onChange()
+      })
+    } catch {}
+    this.refreshPins()
+    let loaded = 0
     for (const { file } of files.sort(recent)) {
-      if (this.items.size >= 16) break
+      if (loaded >= 16) break
+      if (this.items.has(file)) continue
       this.update(file)
+      if (this.items.has(file)) loaded++
     }
     return () => {
+      stopPins?.()
       watcher.close()
       clearTimeout(this.timer)
     }
@@ -252,7 +335,7 @@ export class Sessions {
   pending(s) {
     return !!(s?.card && s.state === 'done' && !fs.existsSync(marker(s.card.key)))
   }
-  snapshot() {
+  snapshot(tabs = false) {
     const list = [...this.items.values()]
       .filter((s) => s.title)
       .map((s) => ({ ...s, pending: this.pending(s) }))
@@ -261,20 +344,34 @@ export class Sessions {
         b.pending - a.pending || (b.state === 'running') - (a.state === 'running') || recent(a, b),
     )
     const sessions = []
-    for (const s of list.slice(0, 12)) {
+    const pinned = []
+    const canReply = !!this.enqueue
+    const result = { type: 'session.snapshot', sessions }
+    if (tabs) result.pinned = pinned
+    function append(s, dest, name) {
       const { id, project, state, version } = s
       const item = {
         id,
         project,
         state,
         version,
-        title: s.pending ? '? ' + clip(s.card.title, 90) : s.title,
-        needsReply: s.pending && !!this.enqueue,
+        title: s.pending ? '? ' + clip(s.card.title, 90) : name || s.title,
+        needsReply: s.pending && canReply,
       }
-      if (Buffer.byteLength(JSON.stringify([...sessions, item])) > 15000) break
-      sessions.push(item)
+      dest.push(item)
+      if (Buffer.byteLength(JSON.stringify(result)) > 15000) dest.pop()
     }
-    return { type: 'session.snapshot', sessions }
+    for (const s of list) {
+      if (sessions.length >= 12) break
+      if (!tabs || !this.pins.has(s.id)) append(s, sessions)
+    }
+    if (tabs) {
+      for (const [id, pin] of this.pins) {
+        const s = list.find((item) => item.id === id)
+        if (s) append(s, pinned, pin.title)
+      }
+    }
+    return result
   }
   history(id, before = 0) {
     const s = this.find(id),

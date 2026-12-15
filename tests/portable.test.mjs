@@ -357,3 +357,65 @@ test('voice rejects silence and supports CPU transcription', async () => {
     assert.match(text, /plano/i)
   }
 })
+
+test('pinned chats follow the sidebar, project grants and live unpins independently of recent chats', async (t) => {
+  const sqlite = process.getBuiltinModule('node:sqlite')
+  if (!sqlite) return t.skip('No built-in SQLite')
+  const codexHome = path.join(tmp, 'sidebar')
+  const dir = path.join(codexHome, 'sessions')
+  fs.mkdirSync(dir, { recursive: true })
+  const id = (i) => thread.slice(0, -3) + String(100 + i)
+  for (const i of [1, ...Array.from({ length: 17 }, (_, j) => j + 10)]) {
+    const file = path.join(dir, 'rollout-test-' + id(i) + '.jsonl')
+    fs.writeFileSync(file, fixture(project).replace(thread, id(i)))
+    fs.utimesSync(file, i, i)
+  }
+  const db = new sqlite.DatabaseSync(path.join(codexHome, 'state_5.sqlite'))
+  db.exec(`
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE thread_sections (id, name);
+    INSERT INTO thread_sections VALUES (1, 'Pinned');
+    CREATE TABLE threads (id, cwd, source, updated_at, name, title, archived, is_pinned, thread_section_id, section_position);
+  `)
+  const add = db.prepare("INSERT INTO threads VALUES (?, ?, ?, 5, ?, 'initial', ?, 0, 1, ?)")
+  add.run(id(1), project, 'cli', 'Older pin', 0, 2)
+  add.run(id(2), project, 'cli', 'First pin', 0, 1)
+  add.run(id(3), other, 'cli', 'Outside', 0, 3)
+  add.run(id(4), project, 'cli', 'Archived', 1, 4)
+  add.run(id(5), project, 'subagent', 'Nested', 0, 5)
+  fs.writeFileSync(path.join(codexHome, '.codex-global-state.json'), JSON.stringify({ 'pinned-thread-ids': [id(26)] }))
+  const history = new sqlite.DatabaseSync(path.join(codexHome, 'thread_history_1.sqlite'))
+  history.exec(`
+    CREATE TABLE thread_turns (thread_id, status, rollout_ordinal);
+    CREATE TABLE thread_items (thread_id, item_type, item_json, rollout_ordinal);
+  `)
+  const item = history.prepare('INSERT INTO thread_items VALUES (?, ?, ?, ?)')
+  for (const i of [2, 3, 4, 5]) {
+    history.prepare("INSERT INTO thread_turns VALUES (?, 'completed', 1)").run(id(i))
+    item.run(id(i), 'userMessage', JSON.stringify({ type: 'userMessage', content: [{ type: 'text', text: 'Visible' }] }), 1)
+    item.run(id(i), 'commandExecution', '{}', 2)
+    item.run(id(i), 'agentMessage', JSON.stringify({ type: 'agentMessage', text: 'Answer' }), 3)
+  }
+  history.close()
+  const chats = new Sessions({ ...cfg, codexHome }, () => {})
+  let changed
+  const update = new Promise((resolve) => { changed = resolve })
+  const stop = chats.watch(changed, assert.fail)
+  t.after(() => { stop(); db.close() })
+  const { sessions, pinned } = chats.snapshot(true)
+  assert.equal(sessions.length, 12)
+  assert.deepEqual(pinned.map((p) => p.id), [id(2), id(1)])
+  assert.equal(pinned[0].title, 'First pin')
+  assert.equal(pinned[1].needsReply, true)
+  assert.deepEqual(chats.history(id(2)).messages.map((m) => m.text), ['Visible', 'Answer'])
+  assert.equal(new Set([...pinned, ...sessions].map((p) => p.id)).size, 14)
+  assert.equal(chats.snapshot().pinned, undefined)
+  const alerts = []
+  chats.sync((msg) => alerts.push(msg), id(1))
+  assert.equal(alerts[0].type, 'question.requested')
+  await wait(50)
+  db.exec('UPDATE threads SET thread_section_id = NULL')
+  await Promise.race([update, wait(5000, null, { ref: false })])
+  assert.deepEqual(chats.snapshot(true).pinned, [])
+  assert.equal(chats.find(id(2)), undefined)
+})

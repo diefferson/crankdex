@@ -117,3 +117,28 @@ onOffline()
 frame(31000)
 expect("")
 print("OK: sons, 30 s, prazos, fila, dispensa, modos, ícones, redução de flashes e microfone")
+
+-- Move an open chat between tabs, then verify empty tabs and legacy snapshots.
+playdate.kButtonLeft,playdate.kButtonRight="left","right"
+local r={id="r",project="app",title="Recent",state="done",version=1}
+local p={id="p",project="app",title="Pinned",state="done",version=1}
+local requests={}
+net.send=function(m) if m.type=="history.request" then requests[#requests+1]=m.id end return true end
+onEvent({type="session.snapshot",sessions={r},pinned={p}})
+frame(1,"A")
+frame(1,"right")
+frame(1,"A")
+assert(requests[1]=="p")
+onEvent({type="session.snapshot",sessions={r,p},pinned={}})
+assert(requests[2]=="p")
+frame(1,"B")
+frame(1,"left")
+frame(1,"A")
+assert(#requests==2)
+frame(1,"right")
+frame(1,"A")
+assert(requests[3]=="p")
+onEvent({type="session.snapshot",sessions={r}})
+frame(1,"A")
+assert(requests[4]=="r")
+print("OK: abas, seleção ao desafixar, lista vazia e compatibilidade")

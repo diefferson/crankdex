@@ -30,8 +30,9 @@ export class Bridge {
   text(pt, en) {
     return this.cfg.language === 'pt' ? pt : en
   }
-  open(send, interactive, appVersion, appBuild) {
+  open(send, interactive, appVersion, appBuild, pinnedTabs = false) {
     this.send = send
+    this.pinnedTabs = pinnedTabs
     this.interactive = interactive
     // Optional in CD2. Never substitute the host version for an older device.
     this.appVersion =
@@ -57,17 +58,19 @@ export class Bridge {
   }
   refresh() {
     if (!this.send) return
-    const snapshot = this.sessions.snapshot()
+    const snapshot = this.sessions.snapshot(this.pinnedTabs)
     this.send(snapshot)
     this.snapshotSessions = snapshot.sessions.length
-    this.snapshotProjects = new Set(snapshot.sessions.map((s) => this.sessions.find(s.id).root)).size
+    const pinned = snapshot.pinned || []
+    this.snapshotPinned = pinned.length
+    this.snapshotProjects = new Set([...snapshot.sessions, ...pinned].map((s) => this.sessions.find(s.id).root)).size
     if (this.interactive) this.sessions.sync(this.send)
   }
   close() {
     this.cancelAudio()
     this.send = null
     this.appVersion = this.appBuild = null
-    this.snapshotSessions = this.snapshotProjects = 0
+    this.snapshotSessions = this.snapshotProjects = this.snapshotPinned = 0
     this.sessions.visible.clear()
     this.sessions.dismissed.clear()
     for (const q of this.pending.values()) q.finish({ status: 'disconnected' })
@@ -89,6 +92,7 @@ export class Bridge {
         history_available: !!this.watching,
         all_projects: this.cfg.allProjects === true,
         snapshot_sessions: this.snapshotSessions ?? 0,
+        snapshot_pinned: this.snapshotPinned ?? 0,
         snapshot_projects: this.snapshotProjects ?? 0,
       }
     const hook = req.tool === 'hook'

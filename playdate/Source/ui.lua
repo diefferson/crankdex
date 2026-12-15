@@ -5,6 +5,9 @@ local now=pd.getCurrentTimeMilliseconds
 local alerts=newAlerts()
 local states={running=L("Em curso","Running"),done=L("Pronta","Done"),idle=L("Pausada","Idle"),stopped=L("Parou","Stopped"),failed=L("Erro","Error")}
 local sessions,queue={},{}
+local recent,pinned={},{}
+local tabs,showPinned=false,false
+local cursors={1,1}
 local page,selected,offset,older,lines,unread="home",1,0,0,{},false
 local loading,hold,choice,requestLines,requestScroll,notice,expires,noticeKind
 local digits,cursor,editingAddress
@@ -102,6 +105,57 @@ local function openSession(i)
     page,lines,offset,older,unread="chat",{},0,0,false
     history()
 end
+local function locate(list,id)
+    if id then
+        for i,s in ipairs(list) do if s.id==id then return i end end
+    end
+end
+local function switchList(toPinned)
+    showPinned=tabs and toPinned
+    sessions=showPinned and pinned or recent
+    selected=clamp(cursors[showPinned and 2 or 1],1,math.max(1,#sessions))
+end
+local function snapshot(m)
+    local old={}
+    cursors[showPinned and 2 or 1]=selected
+    local previous=sessions[selected]
+    local lists={m.sessions or {},m.pinned or {}}
+    for index,list in ipairs({recent,pinned}) do
+        for _,s in ipairs(list) do old[s.id]=s end
+        local saved=list[cursors[index]]
+        cursors[index]=locate(lists[index],saved and saved.id) or cursors[index]
+    end
+    recent,pinned=lists[1],lists[2]
+    tabs=m.pinned~=nil
+    switchList(showPinned)
+    for _,list in ipairs(lists) do
+        for _,s in ipairs(list) do
+            if old[s.id] and old[s.id].state=="running" then
+                if s.state=="done" and not s.needsReply then
+                    notify(L("Concluído: ","Done: ")..s.project,"done")
+                elseif s.state=="failed" then
+                    notify(L("Falha: ","Failed: ")..s.project,"error")
+                end
+            end
+        end
+    end
+    if page=="chat" then
+        -- Follow the same chat if it moves between tabs during a refresh.
+        local i=previous and locate(recent,previous.id)
+        local j=previous and locate(pinned,previous.id)
+        if i or j then
+            switchList(j~=nil)
+            selected=i or j
+            if #lines==0 then history()
+            elseif previous.version~=sessions[selected].version then
+                if offset>=#lines-7 then history() else unread=true end
+            end
+        else
+            page,lines,loading="list",{},false
+        end
+    end
+    if page=="pair" and (not editingAddress or net.demo) then page="home" end
+end
 local function prepareRequest()
     hold,choice,requestLines,requestScroll=nil,1,{},0
     local a=queue[1]
@@ -132,30 +186,7 @@ function onEvent(m)
     if m.type=="question.requested" then notice=nil end
     composer.event(m)
     if m.type=="session.snapshot" then
-        local previous=sessions[selected]
-        local old={}
-        for _,s in ipairs(sessions) do old[s.id]=s end
-        sessions=m.sessions or {}
-        selected=clamp(selected,1,#sessions)
-        local found=false
-        for i,s in ipairs(sessions) do
-            if old[s.id] and old[s.id].state=="running" then
-                if s.state=="done" and not s.needsReply then
-                    notify(L("Concluído: ","Done: ")..s.project,"done")
-                elseif s.state=="failed" then
-                    notify(L("Falha: ","Failed: ")..s.project,"error")
-                end
-            end
-            if previous and previous.id==s.id then
-                selected,found=i,true
-                if page=="chat" and previous.version~=s.version then
-                    if offset>=#lines-7 then history() else unread=true end
-                end
-            end
-        end
-        if page=="chat" and not found then page="list" end
-        if page=="chat" and #lines==0 then history() end
-        if page=="pair" and (not editingAddress or net.demo) then page="home" end
+        snapshot(m)
     elseif m.type=="history" and sessions[selected] and sessions[selected].id==m.id then
         loading=false
         local t={}
@@ -239,20 +270,39 @@ end
 local function drawHome()
     title("CRANKDEX",net.status.."   "..math.floor(pd.getBatteryPercentage()).."%")
     local busy,done=0,0
-    for _,s in ipairs(sessions) do
-        if s.state=="running" then busy=busy+1 elseif s.state=="done" then done=done+1 end
+    for _,list in ipairs({recent,pinned}) do
+        for _,s in ipairs(list) do
+            if s.state=="running" then busy=busy+1 elseif s.state=="done" then done=done+1 end
+        end
     end
     mascot(31,52,busy>0)
     text(busy..L(" em andamento"," running"),174,53)
     text(done..(done==1 and L(" concluída"," complete") or L(" concluídas"," complete")),174,85)
-    text(#sessions..(#sessions==1 and L(" conversa"," chat") or L(" conversas"," chats")),174,117)
+    local count=#recent+#pinned
+    text(count..(count==1 and L(" conversa"," chat") or L(" conversas"," chats")),174,117)
     g.drawLine(12,158,388,158)
-    local s=sessions[1]
+    local s=recent[1] or pinned[1]
     text(s and s.project.."  /  "..s.title or L("Aguardando conexão...","Waiting for PC..."),12,173,373)
     footer(L("B  Conexão","B  Connection"),L("A  Conversas","A  Chats"))
 end
 local function drawList()
-    title(L("CONVERSAS  /  ","CHATS  /  ")..#sessions)
+    if tabs then
+        local function tab(x,label,active)
+            if active then g.fillRoundRect(x,2,194,28,6);inverted(true) end
+            text(label,x+(194-font:getTextWidth(label))//2,5,188)
+            inverted(false)
+        end
+        tab(4,L("Recentes","Recent").."  "..#recent,not showPinned)
+        tab(202,L("Fixadas","Pinned").."  "..#pinned,showPinned)
+        local hint=L("<  abas  >","<  tabs  >")
+        text(hint,200-font:getTextWidth(hint)//2,214)
+    else
+        title(L("CONVERSAS  /  ","CHATS  /  ")..#sessions)
+    end
+    if #sessions==0 then
+        text(showPinned and L("Nenhuma conversa fixada","No pinned chats") or L("Sem conversas recentes","No recent chats"),18,85)
+        if showPinned then text(L("Fixe uma conversa no Codex.","Pin a chat in Codex."),18,113) end
+    end
     local start=math.max(1,selected-3)
     for i=start,math.min(start+3,#sessions) do
         local s=sessions[i]
@@ -263,7 +313,7 @@ local function drawList()
         text(s.title,13,y+20,374)
         inverted(false)
     end
-    footer(L("B  Início","B  Home"),L("A  Abrir","A  Open"))
+    footer(L("B  Início","B  Home"),#sessions>0 and L("A  Abrir","A  Open") or "")
 end
 local actions={L("No PC","On PC"),L("Recusar","Deny"),L("Aprovar","Allow")}
 local function respond(a,decision)
@@ -328,9 +378,16 @@ local function frame()
         if A then submit() elseif B then page="home" end
     elseif page=="home" then
         drawHome()
-        if A then page="list" elseif B then editAddress(false) end
+        if A then
+            if #sessions==0 and #pinned+#recent>0 then switchList(#recent==0) end
+            page="list"
+        elseif B then editAddress(false) end
     elseif page=="list" then
-        selected=clamp(selected+delta,1,#sessions)
+        if tabs and lr~=0 then
+            cursors[showPinned and 2 or 1]=selected
+            switchList(not showPinned)
+        end
+        selected=clamp(selected+delta,1,math.max(1,#sessions))
         drawList()
         if A then openSession(selected) elseif B then page="home" end
     elseif page=="chat" then

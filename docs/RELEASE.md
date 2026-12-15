@@ -1,6 +1,14 @@
-# Crankdex 1.0.0-rc.1
+# Crankdex 1.0.0-rc.2
+
+[Download RC2](https://github.com/diefferson/crankdex/releases/tag/v1.0.0-rc.2) · [Upgrade instructions](../README.md#upgrading-to-rc2) · [Screen gallery](GALLERY.md)
 
 ## Changes
+
+RC2 build 10 adds **Recent** and **Pinned** tabs. Use left or right in the list to switch. Pin or unpin in Codex to update the device. Recent keeps up to 12 other chats. Pinned follows desktop order for up to 32 shared local chats within the snapshot size limit. Current desktop databases require Node 22.13+ with built-in SQLite. A missing or unsupported database leaves recent chats available.
+
+Install both RC2 packages and apply settings again to enable the tabs. Existing CD2 pairings remain valid. Verify `snapshot_sessions` and `snapshot_pinned` after reconnecting. Older clients keep the single list.
+
+## Compatibility
 
 RC1 build 9 reports the Playdate app version and build through the authenticated CD2 handshake. Check `app_version` and `app_build` with `playdate_diagnostics` after installation. The first RC1 review build (8) and earlier CD2 devices remain compatible and leave these fields empty.
 
@@ -35,7 +43,7 @@ Run `python3 tests/catalog.py` using a plugin-capable CLI on PATH or `CODEX_BIN`
 
 1. Build the plugin and install a local `whisper-cli`. Set `PLAYDATE_SDK_PATH`, `SIMULATOR` (the simulator executable), `SIM_EXTENSION` (the simulator pdex library built from the same C sources for that host) and `TEST_MODEL` (the local Whisper Small model).
 2. Set `TEST_PCM` to **English** synthetic speech in raw 16 kHz mono s16le format. Use a short sentence containing “test”, such as “Yes, add the test first. Then update the filters and run the full suite.”
-3. Run `node tests/smoke.mjs`. It uses loopback, fictional conversations and a disposable key. Check all 11 captures under `.local/preview/` before copying the PNGs to `docs/`. Never copy the demo bundle, ticket or voice sample into the repository.
+3. Run `node tests/smoke.mjs`. It uses loopback, fictional conversations and a disposable key. Check all 12 captures under `.local/preview/` before copying the PNGs to `docs/`. Never copy the demo bundle, ticket or voice sample into the repository.
 4. With `rsvg-convert` from librsvg on PATH, run `node scripts/mockups.mjs` to render the device frames. Open `docs/index.html` locally to review the screens. Package again to include the updated gallery.
 
 ## Release checklist

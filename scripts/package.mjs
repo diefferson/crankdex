@@ -15,7 +15,7 @@ for (const file of [
   'docs/RELEASE.md',
   'docs/index.html',
   'protocol/specification.md',
-  ...['home', 'sessions', 'chat', 'question', 'menu', 'voice', 'upload', 'review', 'approval', 'done', 'error']
+  ...['home', 'sessions', 'pinned', 'chat', 'question', 'menu', 'voice', 'upload', 'review', 'approval', 'done', 'error']
     .map((screen) => 'docs/mockups/' + screen + '.png'),
   ...[
     'bin/crankdex.cjs',

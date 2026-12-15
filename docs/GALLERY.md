@@ -2,13 +2,23 @@
 
 These are 400 × 240 captures from the Playdate Simulator, displayed inside original device mockups. The example follows a fictional search feature from a running task to a confirmed voice reply. Click a mockup for a closer look.
 
+## Browse recent and pinned chats
+
+Press **A** on the home screen to open the list. Press **left** or **right** to switch tabs. Each tab remembers its selection.
+
+| Recent | Pinned |
+| --- | --- |
+| [![Recent tab with two chats, one running and one complete](mockups/sessions.png)](mockups/sessions.png) | [![Pinned tab with the weekly forecast chat selected](mockups/pinned.png)](mockups/pinned.png) |
+
+Pin a local chat in Codex to keep it in **Pinned**. Crankdex follows the sidebar order and updates when you unpin a chat. The two tabs share your project filters. Here, two recent chats and one pinned chat make up the three chats on the home screen.
+
 ## Follow a chat
 
-| Home | Project list | Chat history |
-| --- | --- | --- |
-| [![Three chats on the home screen](mockups/home.png)](mockups/home.png) | [![Running, idle and completed chats](mockups/sessions.png)](mockups/sessions.png) | [![Codex reports an edge case](mockups/chat.png)](mockups/chat.png) |
+| Home | Chat history |
+| --- | --- |
+| [![Three chats on the home screen](mockups/home.png)](mockups/home.png) | [![Codex reports an edge case](mockups/chat.png)](mockups/chat.png) |
 
-Press **A** to open the list. Use the crank to scroll and left or right to switch chats.
+Turn the crank to select a chat and press **A** to open it. Inside a chat, use the crank to scroll through messages. Press **left** or **right** to move between chats in the same tab, or **B** to return to the list.
 
 ## Answer a question
 

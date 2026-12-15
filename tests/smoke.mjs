@@ -54,6 +54,7 @@ for (const [id, status, title, text] of [
       { role: 'assistant', text },
     ],
   })
+db.pins.set('weather', { key: 'weather', title: 'Add a weekly forecast' })
 fs.copyFileSync(process.env.TEST_MODEL, model, fs.constants.COPYFILE_FICLONE)
 fs.mkdirSync('.local/preview', { recursive: true })
 fs.cpSync('playdate/Source', src, { recursive: true })
@@ -145,6 +146,8 @@ try {
   assert.equal(health.app_version, info.match(/^version=(.+)$/m)[1])
   assert.equal(health.app_build, Number(info.match(/^buildNumber=(\d+)/m)[1]))
   assert.equal(health.app_version, health.plugin_version)
+  assert.equal(health.snapshot_sessions, 2)
+  assert.equal(health.snapshot_pinned, 1)
   console.log('Playdate metadata verified via MCP', health.app_version, health.app_build)
   const result = await rpc(2, 'tools/call', {
     name: 'ask_playdate',
