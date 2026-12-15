@@ -1,0 +1,20 @@
+{
+  "name": "crankdex",
+  "version": "1.0.0-beta.3",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12"},
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "test": "node --test tests/portable.test.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@noble/ciphers": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2"
+  }
+}

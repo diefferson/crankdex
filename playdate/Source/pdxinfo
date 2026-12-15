@@ -1,0 +1,7 @@
+name=Crankdex
+author=Diefferson
+description=Codex companion over local Wi-Fi
+bundleID=dev.diefferson.crankdex
+version=1.0.0-beta.3
+buildNumber=7
+imagePath=system/

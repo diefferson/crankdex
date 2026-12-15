@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "crankdex",
+  "version": "1.0.0-beta.3",
+  "description": "Secure local Playdate companion for Codex on Windows, Linux and macOS.",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "onboardingSkill": "./skills/crankdex-setup/SKILL.md",
+      "interface": {
+        "displayName": "Crankdex",
+        "developerName": "Crankdex contributors",
+        "shortDescription": "Get Codex questions on your Playdate",
+        "longDescription": "Follow selected local projects, review replies and dictate privately with optional on-device capture and local Whisper.",
+        "category": "Productivity",
+        "defaultPrompt": ["Connect my Playdate", "Conecte meu Playdate", "Check my Crankdex connection"]
+      }
+    }
+  }
+}

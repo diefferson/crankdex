@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Crankdex · Setup</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+      max-width: 680px;
+      background: #f4f3e9;
+      color: #23251d;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 38px;
+      letter-spacing: -2px;
+      line-height: 1.1;
+      margin: 0.3em 0;
+    }
+    h2 {
+      font-size: 20px;
+      margin-top: 0;
+    }
+    section {
+      background: white;
+      margin-top: 18px;
+      border: 1px solid #ccccbe;
+      padding: 20px;
+      border-radius: 14px;
+    }
+    small {
+      font: 13px monospace;
+    }
+    p {
+      margin: 8px 0;
+    }
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+      border-radius: 7px;
+      padding: 9px;
+      border: 1px solid #b6b8af;
+      background: white;
+      color: inherit;
+    }
+    input:not([type='checkbox']),
+    textarea,
+    #network {
+      display: block;
+      width: 100%;
+      margin: 5px 0 14px;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+    }
+    input[type='checkbox'] {
+      accent-color: #191a17;
+    }
+    button {
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #ffca30;
+      border-color: #272a20;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    #uninstall,
+    #unpair {
+      color: #973622;
+    }
+    output {
+      display: block;
+      position: sticky;
+      top: 5px;
+      padding: 12px;
+      background: #24281e;
+      color: white;
+      margin-top: 12px;
+      border-radius: 9px;
+    }
+    [hidden] {
+      display: none;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <header>
+    <div>
+      <small>PLAYDATE × CODEX</small>
+      <h1>Crankdex</h1>
+    </div>
+    <select id="lang" aria-label="Language">
+      <option value="pt">Português</option>
+      <option value="en">English</option>
+    </select>
+  </header>
+  <output id="note" role="status">…</output>
+  <main hidden>
+    <section>
+      <h2 data-pt="1. Conversas compartilhadas">1. Shared chats</h2>
+      <label>
+        <input id="allProjects" type="checkbox" aria-controls="selection" />
+        <strong data-pt="Todos os projetos">All projects</strong>
+      </label>
+      <p data-pt="Inclui o histórico e os alertas de todos os projetos locais atuais e futuros deste perfil do Codex. O Playdate mostra até 12 conversas por vez.">
+        Includes history and alerts for all current and future local projects in this Codex profile.
+        Playdate shows up to 12 chats at a time.
+      </p>
+      <label id="selection"
+        ><span data-pt="Compartilhar apenas estas pastas. Informe um caminho completo por linha."
+          >Share only these folders. Enter one full path per line.</span
+        ><textarea rows="3" id="roots" spellcheck="false"></textarea>
+      </label>
+      <label
+        ><span data-pt="Pasta do Codex que contém sessions">Codex home containing sessions</span
+        ><input id="home" spellcheck="false"
+      /></label>
+      <label
+        ><input id="auto" type="checkbox" />
+        <span data-pt="Iniciar o serviço quando o Codex carregar o plugin"
+          >Start service when Codex loads the plugin</span
+        ></label
+      >
+      <label
+        ><input id="approvals" type="checkbox" />
+        <span
+          data-pt="Aprovar comandos Bash no console. Exige confiança no hook e pode expor argumentos."
+          >Allow Bash approvals. Requires trusting the hook and may reveal arguments.</span
+        ></label
+      >
+      <label
+        ><input id="voice" type="checkbox" />
+        <span data-pt="Ditado local. Requer whisper-cli e baixa o Whisper Small (465 MB)."
+          >Local dictation. Requires whisper-cli and downloads Whisper Small (465 MB).</span
+        ></label
+      >
+      <small id="whisper"></small>
+    </section>
+    <section>
+      <div class="row">
+        <h2 data-pt="2. Pareamento USB">2. USB pairing</h2>
+        <button id="scan" data-pt="Atualizar">Refresh</button>
+      </div>
+      <p
+        data-pt="Abra o Crankdex no Playdate uma vez. Conecte o USB e escolha Settings → System → Reboot to Data Disk."
+      >
+        Open Crankdex on Playdate once. Connect USB and choose Settings → System → Reboot to Data
+        Disk.
+      </p>
+      <label
+        ><span data-pt="Rede privada do computador">Computer’s private network</span
+        ><select id="network"></select
+      ></label>
+      <label
+        ><span data-pt="Raiz do volume PLAYDATE">PLAYDATE drive root</span
+        ><input id="disk" list="disks" spellcheck="false" /><datalist id="disks"></datalist
+      ></label>
+      <div class="row">
+        <button class="primary" id="pair" data-pt="Parear via USB">Pair via USB</button
+        ><button id="apply" data-pt="Já pareado · Aplicar e iniciar">
+          Already paired · Apply and start
+        </button>
+      </div>
+    </section>
+    <section id="service">
+      <div class="row">
+        <h2 data-pt="3. Serviço">3. Service</h2>
+        <button id="check" data-pt="Verificar conexão">Check connection</button>
+      </div>
+      <p id="health"></p>
+      <div class="row">
+        <button id="stop" data-pt="Parar">Stop</button
+        ><button id="unpair" data-pt="Revogar">Revoke</button
+        ><button id="uninstall" data-pt="Remover dados">Remove data</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      token = location.hash.slice(1)
+    history.replaceState(null, '', '/')
+    let current
+    const t = (pt, en) => (el('lang').value === 'pt' ? pt : en)
+    const note = (text) => (el('note').textContent = text)
+    function language() {
+      document.documentElement.lang = el('lang').value
+      document.querySelectorAll('[data-pt]').forEach((n) => {
+        n.dataset.en ??= n.textContent
+        n.textContent = t(n.dataset.pt, n.dataset.en)
+      })
+      if (current) show(current)
+    }
+    function show(data) {
+      current = data
+      const h = data.health
+      el('health').textContent = h.version
+        ? 'Bridge ' +
+          h.version +
+          ' · Playdate ' +
+          (h.connected ? 'online' : 'offline') +
+          ' · ' +
+          (h.network === 'port_busy' ? t('Porta 7341 ocupada', 'Port 7341 busy') : h.network) +
+          ' · ' +
+          t('Fila', 'Queue') +
+          ' ' +
+          (h.desktop_replies ? '✓' : '–')
+        : t('Serviço parado', 'Service stopped')
+      el('whisper').textContent =
+        'whisper-cli ' + (data.whisper ? '✓' : t('ausente no PATH', 'missing from PATH'))
+    }
+    async function post(route, body = {}) {
+      const r = await fetch('/' + route, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const d = await r.json()
+      if (!r.ok) throw Error(d.error || 'expired')
+      return d
+    }
+    function error(e) {
+      const msg = {
+        network: t('Selecione a rede privada.', 'Select a private network.'),
+        invalid: t('Confira as pastas e as permissões.', 'Check your paths and permissions.'),
+        folder: t(
+          'Confira as pastas dos projetos e do Codex.',
+          'Check project folders and Codex home.',
+        ),
+        disk: t(
+          'Confira o volume PLAYDATE e as permissões.',
+          'Check PLAYDATE drive and permissions.',
+        ),
+        pair: t('Pareie primeiro por USB.', 'Pair over USB first.'),
+        whisper: t(
+          'Instale whisper-cli do whisper.cpp no PATH e reinicie o Codex.',
+          'Install whisper.cpp whisper-cli on PATH and restart Codex.',
+        ),
+        download: t(
+          'Falha no download ou na verificação do modelo.',
+          'Model download or verification failed.',
+        ),
+      }
+      note(msg[e.message] || t('Reabra o assistente pelo Codex.', 'Reopen setup from Codex.'))
+    }
+    function showScope() {
+      el('selection').hidden = el('allProjects').checked
+    }
+    async function refresh(initial) {
+      const data = await post('state'),
+        c = data.config
+      show(data)
+      if (initial) {
+        el('lang').value = c.language || (navigator.language.startsWith('pt') ? 'pt' : 'en')
+        el('home').value = c.codexHome
+        el('roots').value = c.projects.join('\n')
+        for (const k of ['allProjects', 'approvals', 'auto', 'voice']) el(k).checked = c[k]
+        showScope()
+        language()
+        document.querySelector('main').hidden = false
+        if (['playdate_disconnect', 'playdate_unpair', 'playdate_uninstall'].includes(data.mode))
+          el('service').scrollIntoView()
+      }
+      const old = el('network').value || c.interface
+      el('network').replaceChildren(
+        ...data.networks.map(
+          (n) => new Option(n.name + ' · ' + n.ip, n.name, false, n.name === old),
+        ),
+      )
+      el('disks').replaceChildren(...data.disks.map((d) => new Option(d, d)))
+      if (data.disks.length === 1) el('disk').value = data.disks[0]
+      note(el('health').textContent)
+    }
+    async function manage(action) {
+      const prompt = {
+        pair: t('Parear e substituir a chave anterior?', 'Pair and replace the previous key?'),
+        apply: t('Aplicar e reiniciar o serviço?', 'Apply and restart service?'),
+        stop: t('Parar até aplicar novamente?', 'Stop until you apply again?'),
+        unpair: t('Revogar o aparelho?', 'Revoke the device?'),
+        uninstall: t(
+          'Remover serviço, chave, modelo e ajustes? Rascunhos serão mantidos.',
+          'Remove service, key, model and settings? Drafts will be kept.',
+        ),
+      }
+      const allProjects = el('allProjects').checked
+      if (allProjects && ['apply', 'pair'].includes(action))
+        prompt[action] += '\n' + t(
+          'O Playdate terá acesso a todos os projetos locais atuais e futuros.',
+          'Playdate will have access to all current and future local projects.',
+        )
+      if (!confirm(prompt[action])) return
+      const inputs = document.querySelectorAll('button,input,textarea,select')
+      inputs.forEach((n) => (n.disabled = true))
+      note(
+        el('voice').checked && ['pair', 'apply'].includes(action)
+          ? t('Verificando ou baixando Whisper Small…', 'Verifying or downloading Whisper Small…')
+          : t('Aguarde…', 'Please wait…'),
+      )
+      try {
+        const result = await post('manage', {
+          action,
+          confirm: true,
+          language: el('lang').value,
+          allProjects,
+          projects: el('roots')
+            .value.split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean),
+          codexHome: el('home').value.trim(),
+          interface: el('network').value,
+          disk: el('disk').value.trim(),
+          approvals: el('approvals').checked,
+          auto: el('auto').checked,
+          voice: el('voice').checked,
+        })
+        const updated = await post('state')
+        show(updated)
+        if (['apply', 'pair'].includes(action)) el('roots').value = updated.config.projects.join('\n')
+        if (action === 'uninstall') document.querySelector('main').hidden = true
+        note(
+          result.status === 'offline'
+            ? t('Configuração salva. Confira o serviço.', 'Settings saved. Check service.')
+            : action === 'pair'
+              ? t(
+                  'Ejete PLAYDATE e abra o Crankdex. IP do computador ',
+                  'Eject PLAYDATE and open Crankdex. Computer IP ',
+                ) + result.ip
+              : t('Concluído. ', 'Done. ') + el('health').textContent,
+        )
+      } catch (e) {
+        error(e)
+      } finally {
+        inputs.forEach((n) => (n.disabled = false))
+      }
+    }
+    el('allProjects').onchange = showScope
+    el('lang').onchange = language
+    el('scan').onclick = () => refresh(false).catch(error)
+    el('check').onclick = () =>
+      post('state')
+        .then((data) => {
+          show(data)
+          note(el('health').textContent)
+        })
+        .catch(error)
+    for (const action of ['pair', 'apply', 'unpair', 'stop', 'uninstall'])
+      el(action).onclick = () => manage(action)
+    refresh(true).catch(error)
+  </script>
+</html>

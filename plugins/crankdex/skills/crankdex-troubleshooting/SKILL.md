@@ -1,0 +1,10 @@
+---
+name: crankdex-troubleshooting
+description: Diagnose missing Playdate alerts, voice, project visibility, approvals or connection to the Crankdex Bridge.
+---
+
+Start with playdate_diagnostics. Share only statuses and versions. If the service is absent, use playdate_configure and Apply and start. If the browser didn't open, tell the user to run node plugins/crankdex/bin/crankdex.cjs setup --manual locally from the extracted catalog. Keep the link private.
+
+Check that Crankdex is open and unlocked, the host is awake, and both use the same private LAN. Check the selected interface and port 7341. Press B on the console home screen to edit the IP. Do not forward ports. On Windows use the same native environment for Codex, Node, the project and whisper-cli. Network isolation in WSL or containers can prevent connections.
+
+For missing history check all_projects or the exact project root, Codex home and history_available. snapshot_sessions and snapshot_projects count the last list sent to the console, up to 12 chats. For voice verify whisper-cli on PATH, the model download and mic permission. For choices check desktop_replies. For approvals check the trusted hook and Bash toggle. Unsupported requests stay in Codex. Never read credentials, audio or transcripts to diagnose pairing.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crankdex · Playdate + Codex</title>
+<style>
+:root{color:#191b16;background:#f7f5eb;font:18px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:0 5%}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header,footer{padding:22px 0;font:600 .78rem ui-monospace,monospace}
+header{border-bottom:2px solid}footer{border-top:2px solid}
+main{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding:9vh 0}
+h1{font-size:clamp(3.4rem,7vw,5.7rem);line-height:.96;letter-spacing:-.08em;margin:.16em 0 .35em}
+h2{font-size:1.5rem;line-height:1.12;letter-spacing:-.035em;margin:.6em 0}
+p{max-width:42ch}small{font:600 .8rem ui-monospace,monospace}
+article{min-width:0}
+img{display:block;width:100%;height:auto}
+nav{justify-content:center;gap:.45em;margin-top:1rem}
+button{font:600 .8rem ui-monospace,monospace;background:transparent;color:inherit;border:1.5px solid;border-radius:20px;cursor:pointer;padding:.55rem .8rem}
+button[aria-pressed=true],button:hover{background:#191b16;color:white;border-color:#191b16}
+button:focus-visible{outline:3px solid #357fae;outline-offset:3px}
+aside{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;border-top:2px solid;padding:2em 0;font-size:.9rem}
+aside strong{font:700 .84rem ui-monospace,monospace;background:#ffca30;padding:.2em .45em}
+@media(max-width:800px){main,aside{grid-template-columns:1fr;gap:1.5rem;padding:2rem 0}article{max-width:520px}footer{line-height:1.5}}
+</style>
+<header><b>CRANKDEX &nbsp; / &nbsp; 1.0.0-beta.3</b><a href="https://github.com/diefferson/crankdex" style="color:inherit">View on GitHub ↗</a></header>
+<main>
+<section>
+<small>PLAYDATE × CODEX</small>
+<h1>Crankdex</h1>
+<h2>Keep a Codex chat on your desk.</h2>
+<p>Turn the crank to catch up. Pick an answer or hold A to dictate a reply. Your computer transcribes it locally and you review it on Playdate.</p>
+<small>Windows · Linux · macOS</small>
+</section>
+<article>
+<img id="screen" width="1336" height="1164" src="mockups/home.png" alt="Crankdex home on Playdate">
+<nav aria-label="Preview screens">
+<button data-screen="home" aria-pressed="true">Home</button>
+<button data-screen="sessions" aria-pressed="false">Chats</button>
+<button data-screen="chat" aria-pressed="false">History</button>
+<button data-screen="question" aria-pressed="false">Question</button>
+<button data-screen="menu" aria-pressed="false">Reply</button>
+<button data-screen="voice" aria-pressed="false">Voice</button>
+<button data-screen="upload" aria-pressed="false">Upload</button>
+<button data-screen="review" aria-pressed="false">Review</button>
+<button data-screen="approval" aria-pressed="false">Approval</button>
+<button data-screen="done" aria-pressed="false">Done</button>
+<button data-screen="error" aria-pressed="false">Error</button>
+</nav>
+</article>
+</main>
+<aside>
+<section><strong>01</strong><h2>Install</h2><p>Sideload Crankdex.zip on Playdate. Install the local plugin on your computer and ask Codex to connect your Playdate.</p></section>
+<section><strong>02</strong><h2>Pair once</h2><p>Choose which projects to share. Connect over USB, enter Data Disk mode and select the PLAYDATE volume to transfer a unique key.</p></section>
+<section><strong>03</strong><h2>Use Wi-Fi</h2><p>Keep Crankdex open and your computer awake on the same private network. Review each reply before you send it.</p></section>
+</aside>
+<footer><span>Node.js 22.12+ · Playdate OS 3.1.2</span><span>Simulator captures · Synthetic conversations · MIT</span></footer>
+<script>
+const tabs=[...document.querySelectorAll('[data-screen]')], screenImage=document.querySelector('#screen')
+for(const tab of tabs) tab.onclick=()=>{
+  tabs.forEach(item=>item.setAttribute('aria-pressed',String(item===tab)))
+  screenImage.src='mockups/'+tab.dataset.screen+'.png'
+  screenImage.alt=tab.textContent+' on Playdate'
+}
+</script>
+</html>

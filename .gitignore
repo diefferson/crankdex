@@ -1,0 +1,22 @@
+.tools/
+dist/
+.DS_Store
+.local/
+*.pdx/
+playdate/Source/pdex.*
+.env
+.env.*
+__pycache__/
+*.pair
+*.p12
+*.pem
+*.key
+plugins/crankdex/bin/
+# Local v0.2 bootstrap and private installation helpers retained for migration.
+/Iniciar.command
+/scripts/install.py
+/scripts/lan.sh
+/scripts/register-mcp.py
+/tests/installer.py
+
+node_modules/
