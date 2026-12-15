@@ -26,6 +26,8 @@ export const endpoint = windows
   : path.join(state, 'bridge.sock')
 const offline = {
   status: 'unavailable',
+  app_version: null,
+  app_build: null,
   connected: false,
   input_available: false,
   voice_available: false,

@@ -90,6 +90,8 @@ To use Bash approvals, review and trust the hook in Codex and enable the separat
 
 ## Troubleshooting
 
+Run `playdate_diagnostics` to compare the active MCP plugin (`plugin_version`), the local service (`version`) and the connected Playdate app (`app_version` and `app_build`). RC1 build 9 is the first device build that reports these fields. They are null while disconnected or unavailable on an older app. The setup page also shows the connected app version and build.
+
 | Symptom | What to check |
 | --- | --- |
 | Playdate is offline | Run `playdate_diagnostics`. Check the selected private network, firewall and TCP port 7341. Never forward the port. Press **B** on the home screen to update the computer's IP address. |
@@ -101,7 +103,7 @@ To use Bash approvals, review and trust the hook in Codex and enable the separat
 
 **Service.** Pairing starts a separate Node process that can outlive a chat. Automatic startup happens when Codex loads the plugin. **Stop** pauses the service until you choose **Apply and start**. If you disable automatic startup, resume manually after reboot.
 
-**Upgrading.** Stop the service, remove the plugin, replace the extracted folder at the same location, add the plugin again and restart Codex. Choose **Apply and start**. The beta.3 plugin works with the beta.2 console app.
+**Upgrading.** Stop the service, remove the plugin, replace the extracted folder at the same location, add the plugin again and restart Codex. Choose **Apply and start**. RC1 keeps the existing CD2 pairing and works with older CD2 devices. Update the Playdate app as well for version reporting.
 
 **Migrating from older builds.** For 0.2.x, stop the old terminal process or remove its agent and hook using the old installer. Run `codex mcp remove crankdex` only if you registered that standalone MCP. For beta.1, use **Remove service and data** in the old setup. Preserve drafts, install both new packages and pair again. Keep old private archives out of distribution.
 

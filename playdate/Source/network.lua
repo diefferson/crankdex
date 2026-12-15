@@ -62,7 +62,9 @@ local function handle(line)
     local ok,msg=pcall(json.decode,raw)
     if not ok or not msg then return net.close(L("Dados inválidos","Invalid data")) end
     if msg.type=="hello" then
-        net.send({type="auth",interactive=true})
+        local meta=pd.metadata or {}
+        net.send({type="auth",interactive=true,
+            app_version=meta.version,app_build=tonumber(meta.buildNumber)})
     elseif msg.type=="online" then
         net.online=true
         if (msg.language=="en" or msg.language=="pt") and config.language~=msg.language then

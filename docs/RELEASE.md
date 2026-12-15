@@ -1,6 +1,8 @@
-# Crankdex 1.0.0-beta.3
+# Crankdex 1.0.0-rc.1
 
 ## Changes
+
+RC1 build 9 reports the Playdate app version and build through the authenticated CD2 handshake. Check `app_version` and `app_build` with `playdate_diagnostics` after installation. The first RC1 review build (8) and earlier CD2 devices remain compatible and leave these fields empty.
 
 All projects is optional and includes future local projects. Existing folder filters remain in effect until changed. Upgrading the plugin from beta.2 only requires applying settings again. The beta.2 console app remains compatible.
 

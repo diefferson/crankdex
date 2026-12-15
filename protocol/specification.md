@@ -18,6 +18,8 @@ The wizard verifies the file and stores the key in the user's private state dire
 2. The computer replies with `CD2`, a space and a fresh 16-byte random challenge encoded as hexadecimal.
 3. The computer sends an encrypted `hello`. Playdate responds with `auth` and the computer confirms with `online`. An interactive client sets `interactive=true` in `auth`. The online message includes `input`, `voice`, `replies` and `seed`.
 
+Starting with RC1 build 9, `auth` can include `app_version` (a version string) and `app_build` (a positive integer) from the Playdate app's own pdxinfo. The service exposes these optional values only for the current authenticated connection. Missing or invalid values are reported as null. Neither field determines access or protocol compatibility.
+
 All frames after the challenge use XChaCha20-Poly1305. Each line encodes the ciphertext and its trailing 16-byte authentication tag in hexadecimal. The plaintext is a JSON object of up to 16 KiB or a binary voice chunk. The 24-byte nonce concatenates the 16-byte challenge, the four-byte client counter and a big-endian 32-bit frame number. Independent counters start at zero. The high bit marks frames from Playdate to the computer. Authentication or sequencing failures close the connection. This application-layer encryption over TCP provides no forward secrecy.
 
 The computer sends `ping` every 15 seconds. The client replies with `pong`. The service disconnects after 42 seconds without incoming traffic.

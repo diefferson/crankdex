@@ -28,7 +28,7 @@ const tools = [
   tool('playdate_status', 'Check availability before asking a question.'),
   tool(
     'playdate_diagnostics',
-    'Report versions and health without paths, secrets or conversation text.',
+    'Report the connected Playdate app version and build, bridge and MCP versions, and health without paths or chat text.',
   ),
   tool(
     'playdate_notify',

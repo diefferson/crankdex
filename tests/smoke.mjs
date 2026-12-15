@@ -139,6 +139,13 @@ try {
     clientInfo: { name: 'sim', version: '1' },
   })
   await rpc(undefined, 'notifications/initialized', {})
+  const diagnostic = await rpc(3, 'tools/call', { name: 'playdate_diagnostics', arguments: {} })
+  const health = JSON.parse(diagnostic.content[0].text)
+  const info = fs.readFileSync(path.join(src, 'pdxinfo'), 'utf8')
+  assert.equal(health.app_version, info.match(/^version=(.+)$/m)[1])
+  assert.equal(health.app_build, Number(info.match(/^buildNumber=(\d+)/m)[1]))
+  assert.equal(health.app_version, health.plugin_version)
+  console.log('Playdate metadata verified via MCP', health.app_version, health.app_build)
   const result = await rpc(2, 'tools/call', {
     name: 'ask_playdate',
     arguments: {

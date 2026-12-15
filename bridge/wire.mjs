@@ -49,7 +49,7 @@ export function attach(socket, key, callbacks) {
       if (msg.type !== 'auth') throw Error('auth')
       clearTimeout(timeout)
       ready = true
-      callbacks.open(send, msg.interactive === true)
+      callbacks.open(send, msg.interactive === true, msg.app_version, msg.app_build)
     } else callbacks.receive(msg)
   }
   socket.on('data', (bytes) => {

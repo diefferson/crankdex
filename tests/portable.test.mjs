@@ -165,6 +165,25 @@ test('all projects is explicit, reversible and supports new folders without anot
   assert.equal(status().snapshot_sessions, 0)
 })
 
+test('app diagnostics follow only the authenticated connection, including older devices', () => {
+  const bridge = new Bridge(cfg, new Sessions(cfg, null))
+  const status = () => bridge.request({ tool: 'status' })
+  const metadata = () => [status().app_version, status().app_build]
+  assert.deepEqual(metadata(), [null, null])
+  bridge.open(() => {}, false, '0.2.3', 4)
+  assert.deepEqual(metadata(), ['0.2.3', 4])
+  assert.equal(status().version, version)
+  bridge.close()
+  assert.deepEqual(metadata(), [null, null])
+  bridge.open(() => {}, true)
+  assert.equal(status().input_available, true)
+  assert.deepEqual(metadata(), [null, null])
+  bridge.close()
+  bridge.open(() => {}, true, '1.0\ninvalid', -1)
+  assert.deepEqual(metadata(), [null, null])
+  bridge.close()
+})
+
 test('sessions isolate same-named projects and reject stale and duplicate choices', async () => {
   fs.writeFileSync(file, fixture(project))
   const denied = path.join(sessions, 'rollout-denied.jsonl')
@@ -231,8 +250,10 @@ test(
       JSON.parse(Buffer.from(cipher(key, prefix, rx++, false).decrypt(hello))).type,
       'hello',
     )
-    const replay = send({ type: 'auth', interactive: true })
+    const replay = send({ type: 'auth', interactive: true, app_version: '1.2.3-rc.1', app_build: 42 })
     assert.equal((await decode()).type, 'online')
+    assert.equal(bridge.request({ tool: 'status' }).app_version, '1.2.3-rc.1')
+    assert.equal(bridge.request({ tool: 'status' }).app_build, 42)
     assert.equal((await decode()).type, 'notification')
     assert.equal((await decode()).type, 'session.snapshot')
     const { signal } = new AbortController()
@@ -263,6 +284,8 @@ test(
     await decode()
     sock.write(replay)
     assert.equal((await pending).status, 'disconnected')
+    assert.equal(bridge.request({ tool: 'status' }).app_version, null)
+    assert.equal(bridge.request({ tool: 'status' }).app_build, null)
   },
 )
 
@@ -302,7 +325,11 @@ test(
     await rpc(undefined, 'notifications/initialized')
     assert.equal((await rpc(2, 'tools/list')).tools.length, 10)
     const d = await rpc(3, 'tools/call', { name: 'playdate_diagnostics', arguments: {} })
-    assert.equal(JSON.parse(d.content[0].text).service_running, true)
+    const diagnostics = JSON.parse(d.content[0].text)
+    assert.equal(diagnostics.service_running, true)
+    assert.equal(diagnostics.plugin_version, version)
+    assert.equal(diagnostics.app_version, null)
+    assert.equal(diagnostics.app_build, null)
     assert(!JSON.stringify(d).includes(cfg.key))
     const result = await rpc(4, 'tools/call', {
       name: 'ask_playdate',

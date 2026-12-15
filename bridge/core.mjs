@@ -30,9 +30,15 @@ export class Bridge {
   text(pt, en) {
     return this.cfg.language === 'pt' ? pt : en
   }
-  open(send, interactive) {
+  open(send, interactive, appVersion, appBuild) {
     this.send = send
     this.interactive = interactive
+    // Optional in CD2. Never substitute the host version for an older device.
+    this.appVersion =
+      typeof appVersion === 'string' && /^\d[0-9A-Za-z.+-]{0,63}$/.test(appVersion)
+        ? appVersion
+        : null
+    this.appBuild = Number.isSafeInteger(appBuild) && appBuild > 0 ? appBuild : null
     send({
       type: 'online',
       demo: false,
@@ -60,6 +66,7 @@ export class Bridge {
   close() {
     this.cancelAudio()
     this.send = null
+    this.appVersion = this.appBuild = null
     this.snapshotSessions = this.snapshotProjects = 0
     this.sessions.visible.clear()
     this.sessions.dismissed.clear()
@@ -70,6 +77,8 @@ export class Bridge {
     if (req.tool === 'status')
       return {
         version,
+        app_version: this.appVersion ?? null,
+        app_build: this.appBuild ?? null,
         connected: !!this.send,
         input_available: online,
         voice_available: online && this.voice,

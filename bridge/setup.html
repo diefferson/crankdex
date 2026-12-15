@@ -214,11 +214,15 @@
     function show(data) {
       current = data
       const h = data.health
+      const app = h.app_version || t('versão desconhecida', 'unknown version')
+      const build = h.app_build ? ' (build ' + h.app_build + ')' : ''
       el('health').textContent = h.version
-        ? 'Bridge ' +
+        ? 'Plugin ' +
+          data.version +
+          ' · Bridge ' +
           h.version +
           ' · Playdate ' +
-          (h.connected ? 'online' : 'offline') +
+          (h.connected ? 'online · ' + app + build : 'offline') +
           ' · ' +
           (h.network === 'port_busy' ? t('Porta 7341 ocupada', 'Port 7341 busy') : h.network) +
           ' · ' +
